@@ -31,6 +31,7 @@
     delete d.units;
     if (!Array.isArray(d.tombs)) d.tombs = [];
     if (!d.sync) d.sync = { url: '', token: '', last: 0 };
+    if (!d.prefs) d.prefs = { manual: false };
     return d;
   }
   function save(noSync) {
@@ -103,6 +104,11 @@
   }
 
   /* ---------------- ficha ---------------- */
+  function applyManual() {
+    var on = $('manual').checked, box = $('datasBox');
+    box.classList.toggle('closed', on);
+    if (on) box.setAttribute('aria-hidden', 'true'); else box.removeAttribute('aria-hidden');
+  }
   function setToday() {
     var t = new Date();
     $('mesRef').value = t.getMonth(); $('anoRef').value = t.getFullYear();
@@ -145,13 +151,18 @@
     if (!end) return fail('Informe o endereço do aluno.', $('endAluno'));
     if (!unit) return fail('Escolha a unidade escolar.', $('unidade'));
     if (!per) return fail('Escolha o período.', $('lblPeriodo'));
-    if (!(aR >= 2000 && aR <= 2100)) return fail('Confira o ano de referência.', $('anoRef'));
-    if (!(aA >= 2000 && aA <= 2100)) return fail('Confira o ano da assinatura.', $('anoAss'));
-    if (!(dia >= 1 && dia <= new Date(aA, mA + 1, 0).getDate())) return fail('Confira o dia da assinatura.', $('diaAss'));
+    var manual = $('manual').checked;
+    if (!manual) {
+      if (!(aR >= 2000 && aR <= 2100)) return fail('Confira o ano de referência.', $('anoRef'));
+      if (!(aA >= 2000 && aA <= 2100)) return fail('Confira o ano da assinatura.', $('anoAss'));
+      if (!(dia >= 1 && dia <= new Date(aA, mA + 1, 0).getDate())) return fail('Confira o dia da assinatura.', $('diaAss'));
+    }
 
     var dados = {
       aluno: nome, endAluno: end, unidade: unit.nome, endUnidade: unit.endereco, periodo: per,
-      mesRef: MESES[mR], anoRef: String(aR), diaAss: String(dia), mesAss: MESES[mA], anoAss: String(aA)
+      manual: manual,
+      mesRef: manual ? '' : MESES[mR], anoRef: manual ? '' : String(aR),
+      diaAss: manual ? '' : String(dia), mesAss: manual ? '' : MESES[mA], anoAss: manual ? '' : String(aA)
     };
     var bytes;
     try { bytes = FichaPDF.gerar(dados); }
@@ -159,10 +170,12 @@
 
     if ($('salvar').checked) upsertFromForm(nome, end, unit.id, per);
 
-    var filename = ('Atestado - ' + nome + ' - ' + MESES[mR] + ' ' + aR + '.pdf').replace(/[\\\/:*?"<>|]+/g, '');
+    var filename = ('Atestado - ' + nome + (manual ? '' : ' - ' + MESES[mR] + ' ' + aR) + '.pdf').replace(/[\\\/:*?"<>|]+/g, '');
     currentFile = new File([bytes], filename, { type: 'application/pdf' });
     currentZip = null; $('baixarZip').hidden = true;
     $('pdfNome').textContent = filename;
+    $('pdfDatas').textContent = manual ? 'Datas em branco: mês/ano e data da assinatura para preencher à mão.'
+      : 'Referência: ' + MESES[mR] + ' de ' + aR + ' · Assinatura: ' + dia + ' de ' + MESES[mA] + ' de ' + aA + '.';
     $('compartilhar').hidden = !canShareFile(currentFile);
     openSheet('sheetPdf');
   }
@@ -278,30 +291,34 @@
         ruins.map(function (s) { return s.nome; }).join('; ') + '. Complete o cadastro na lista de alunos.';
       av.hidden = false;
     } else av.hidden = true;
+    $('lManual').checked = $('manual').checked; $('loteDatas').hidden = $('lManual').checked;
     $('lMesRef').value = $('mesRef').value; $('lAnoRef').value = $('anoRef').value;
     $('lDia').value = $('diaAss').value; $('lMesAss').value = $('mesAss').value; $('lAnoAss').value = $('anoAss').value;
     $('loteGerar').disabled = !loteValidos.length;
     openSheet('sheetLote');
   }
   function gerarLote() {
-    var dt = lerDatas(['lMesRef', 'lAnoRef', 'lDia', 'lMesAss', 'lAnoAss']);
+    var man = $('lManual').checked;
+    var dt = man ? { mesRef: '', anoRef: '', diaAss: '', mesAss: '', anoAss: '' } : lerDatas(['lMesRef', 'lAnoRef', 'lDia', 'lMesAss', 'lAnoAss']);
     if (!dt || !loteValidos.length) return;
     var lista = loteValidos.map(function (s) {
       var u = unitById(s.unidadeId);
       return { aluno: s.nome, endAluno: s.endereco, unidade: u.nome, endUnidade: u.endereco, periodo: s.periodo,
-        mesRef: dt.mesRef, anoRef: dt.anoRef, diaAss: dt.diaAss, mesAss: dt.mesAss, anoAss: dt.anoAss };
+        manual: man, mesRef: dt.mesRef, anoRef: dt.anoRef, diaAss: dt.diaAss, mesAss: dt.mesAss, anoAss: dt.anoAss };
     });
     var pdf, zipBlob;
     try {
       pdf = FichaPDF.gerarVarias(lista);
       zipBlob = FichaPDF.zip(lista.map(function (d) {
-        return { name: ('Atestado - ' + d.aluno + ' - ' + d.mesRef + ' ' + d.anoRef + '.pdf').replace(/[\\\/:*?"<>|]+/g, ''), bytes: FichaPDF.gerar(d) };
+        return { name: ('Atestado - ' + d.aluno + (man ? '' : ' - ' + d.mesRef + ' ' + d.anoRef) + '.pdf').replace(/[\\\/:*?"<>|]+/g, ''), bytes: FichaPDF.gerar(d) };
       }));
     } catch (e) { return toast('Não consegui gerar as fichas: ' + e.message); }
-    var base = 'Atestados - ' + dt.mesRef + ' ' + dt.anoRef + ' (' + lista.length + ' ficha' + (lista.length === 1 ? '' : 's') + ')';
+    var base = 'Atestados - ' + (man ? 'datas em branco' : dt.mesRef + ' ' + dt.anoRef) + ' (' + lista.length + ' ficha' + (lista.length === 1 ? '' : 's') + ')';
     currentFile = new File([pdf], base + '.pdf', { type: 'application/pdf' });
     currentZip = new File([zipBlob], base + '.zip', { type: 'application/zip' });
     $('pdfNome').textContent = base + '.pdf (uma ficha por página)';
+    $('pdfDatas').textContent = man ? 'Datas em branco: mês/ano e data da assinatura para preencher à mão.'
+      : 'Referência: ' + dt.mesRef + ' de ' + dt.anoRef + ' · Assinatura: ' + dt.diaAss + ' de ' + dt.mesAss + ' de ' + dt.anoAss + '.';
     $('compartilhar').hidden = !canShareFile(currentFile);
     $('baixarZip').hidden = false;
     openSheet('sheetPdf');
@@ -469,7 +486,6 @@
 
   /* ---------------- eventos ---------------- */
   function init() {
-    $('logo').src = 'data:image/jpeg;base64,' + FICHA_ASSETS.logo;
     fillMonths($('mesRef')); fillMonths($('mesAss'));
     fillUnits($('unidade'), false); setToday(); showUnitAddress(); updatePicker(); save();
 
@@ -486,9 +502,12 @@
     $('unidade').onchange = showUnitAddress;
     ['nome', 'endAluno'].forEach(function (i) { $(i).addEventListener('input', updatePicker); });
     $('gerar').onclick = gerar;
+    $('manual').checked = !!db.prefs.manual; applyManual();
+    $('manual').onchange = function () { db.prefs.manual = this.checked; save(true); applyManual(); };
 
     $('buscaAlunos').oninput = renderAlunos;
     fillMonths($('lMesRef')); fillMonths($('lMesAss'));
+    $('lManual').onchange = function () { $('loteDatas').hidden = this.checked; };
     $('modoSel').onclick = function () { setSelMode(!selMode); };
     $('selTodos').onchange = function () {
       var on = this.checked;

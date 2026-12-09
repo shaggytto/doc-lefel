@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#232d6e">
 <title>Atestado de Transporte</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="top">
-  <img id="logo" alt="" width="30" height="32">
+  <img id="logo" alt="" width="38" height="38" src="icon-192.png">
   <div>
     <h1>Atestado de Transporte</h1>
     <p>Gerador de ficha mensal em PDF</p>
@@ -53,6 +53,9 @@
       </div>
     </div>
 
+    <label class="card toggle"><input type="checkbox" id="manual"><span><b>Preencher as datas manualmente</b><small>Mês/ano e data da assinatura saem em linhas em branco, para escrever à mão.</small></span></label>
+
+    <div id="datasBox" class="collapse"><div class="in">
     <div class="card">
       <h2>Mês de referência</h2>
       <p class="hint">Mês em que o transporte foi prestado.</p>
@@ -71,6 +74,8 @@
         <div class="grow1"><label for="anoAss">Ano</label><input id="anoAss" type="number" inputmode="numeric" min="2000" max="2100"></div>
       </div>
     </div>
+
+    </div></div>
 
     <label class="check"><input type="checkbox" id="salvar" checked> <span>Salvar / atualizar este aluno no cadastro</span></label>
 
@@ -165,6 +170,8 @@
   <div class="sheet-head"><h3>Gerar várias fichas</h3><button type="button" class="x" data-close>✕</button></div>
   <p id="loteResumo" class="hint"></p>
   <div id="loteAviso" class="aviso" hidden></div>
+  <label class="toggle plain"><input type="checkbox" id="lManual"><span><b>Preencher as datas manualmente</b><small>As datas saem em branco, para escrever à mão.</small></span></label>
+  <div id="loteDatas">
   <label>Mês de referência</label>
   <div class="row">
     <div class="grow2"><select id="lMesRef" aria-label="Mês de referência"></select></div>
@@ -176,12 +183,14 @@
     <div class="grow2"><select id="lMesAss" aria-label="Mês da assinatura"></select></div>
     <div class="grow1"><input id="lAnoAss" type="number" inputmode="numeric" min="2000" max="2100" aria-label="Ano da assinatura"></div>
   </div>
+  </div>
   <div class="btns"><button type="button" id="loteGerar" class="primary">Gerar PDF</button></div>
 </div>
 
 <div id="sheetPdf" class="sheet" hidden role="dialog" aria-label="PDF pronto">
   <div class="sheet-head"><h3>✅ PDF pronto</h3><button type="button" class="x" data-close>✕</button></div>
   <p id="pdfNome" class="filename"></p>
+  <p id="pdfDatas" class="hint"></p>
   <button type="button" id="compartilhar" class="primary big">Compartilhar (WhatsApp, e-mail…)</button>
   <button type="button" id="baixar" class="secondary big">Baixar PDF</button>
   <button type="button" id="baixarZip" class="secondary big" hidden>Baixar ZIP (um PDF por aluno)</button>

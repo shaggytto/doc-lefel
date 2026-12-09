@@ -128,6 +128,8 @@
   /* ---------- composição da ficha ---------- */
   function compose(d) {
     var pg = new Page(), S = 11, PITCH = 15.44, PITCH_LBL = 23.45;
+    var man = !!d.manual, U = function (k) { return new Array(k + 1).join('_'); };   // datas em branco para escrever à mão
+    var mesTxt = man ? U(26) : d.mesRef, anoTxt = man ? '20' + U(6) : d.anoRef;
 
     // Cabeçalho
     pg.image(85.0, 64.1, 60.1, 64.5);
@@ -140,7 +142,7 @@
       { t: EMPRESA, f: 'F2', u: true },
       { t: ', CNPJ ', f: 'F1' },
       { t: CNPJ, f: 'F2', u: true },
-      { t: ', prestou os serviços de transporte escolar, no mês de ' + d.mesRef + ', de ' + d.anoRef + ', conforme informações abaixo:', f: 'F1' }
+      { t: ', prestou os serviços de transporte escolar, no mês de ' + mesTxt + ', de ' + anoTxt + ', conforme informações abaixo:', f: 'F1' }
     ], LEFT, 168.4, S, 26.9);
 
     // Tabela 1
@@ -214,7 +216,8 @@
     pg.text(sx, sy, ':', 'F1', S);
 
     // Data e assinatura
-    var dateStr = CIDADE + ', ' + d.diaAss + ' de ' + d.mesAss + ' de ' + d.anoAss;
+    var dateStr = man ? CIDADE + ', ' + U(6) + ' de ' + U(20) + ' de 20' + U(6)
+      : CIDADE + ', ' + d.diaAss + ' de ' + d.mesAss + ' de ' + d.anoAss;
     pg.text(RIGHT - width('F2', dateStr, S), 719.55 + shift, dateStr, 'F2', S);
     pg.line(269.3, 762.45 + shift + 1.6, RIGHT, 762.45 + shift + 1.6, 0.8);
     var r1 = 'Responsável pelo Aluno', r2 = '(nome, RG, Assinatura)';
@@ -266,13 +269,13 @@
   }
 
   function gerar(d) {
-    var titulo = 'Atestado de transporte escolar - ' + d.aluno + ' - ' + d.mesRef + ' ' + d.anoRef;
+    var titulo = 'Atestado de transporte escolar - ' + d.aluno + (d.manual ? '' : ' - ' + d.mesRef + ' ' + d.anoRef);
     return build([compose(d)], titulo);
   }
   /* várias fichas num único PDF (uma por página) */
   function gerarVarias(lista) {
     var d0 = lista[0];
-    return build(lista.map(compose), 'Atestados de transporte escolar - ' + d0.mesRef + ' ' + d0.anoRef + ' (' + lista.length + ' fichas)');
+    return build(lista.map(compose), 'Atestados de transporte escolar' + (d0.manual ? '' : ' - ' + d0.mesRef + ' ' + d0.anoRef) + ' (' + lista.length + ' fichas)');
   }
 
   /* ---------- ZIP (sem compressão) ---------- */
